@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台股觀測系統 - 智能股價預測</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial@0.1.0/dist/chartjs-chart-financial.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📈 台股觀測系統</h1>
+            <p class="subtitle">AI 智能股價預測與分析平台</p>
+        </header>
+
+        <div class="search-section">
+            <div class="search-box">
+                <input type="text" id="stockInput" placeholder="請輸入股票代號 (例如: 2330)" />
+                <input type="text" id="stockNameInput" placeholder="股票名稱 (選填)" />
+                <button onclick="analyzeStock()">🔍 分析</button>
+            </div>
+            <div class="quick-select">
+                <span>快速選擇:</span>
+                <button onclick="quickAnalyze('2330', '台積電')">台積電 (2330)</button>
+                <button onclick="quickAnalyze('2317', '鴻海')">鴻海 (2317)</button>
+                <button onclick="quickAnalyze('2454', '聯發科')">聯發科 (2454)</button>
+                <button onclick="quickAnalyze('2412', '中華電')">中華電 (2412)</button>
+            </div>
+        </div>
+
+        <div id="loading" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>分析中，請稍候...</p>
+        </div>
+
+        <div id="results" class="results" style="display: none;">
+            <!-- 股票基本資訊 -->
+            <div class="card">
+                <h2 id="stockTitle">股票資訊</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="label">最新價格:</span>
+                        <span id="latestPrice" class="value">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">漲跌:</span>
+                        <span id="priceChange" class="value">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">漲跌幅:</span>
+                        <span id="priceChangePercent" class="value">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">成交量:</span>
+                        <span id="volume" class="value">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 預測結果 -->
+            <div class="card prediction-card">
+                <h2>🎯 明日預測</h2>
+                <div class="prediction-result">
+                    <div class="prediction-badge">
+                        <span id="predictionText" class="prediction-text">--</span>
+                        <span id="expectedChange" class="expected-change">--</span>
+                    </div>
+                    <div class="confidence">
+                        <span class="label">信心指數:</span>
+                        <div class="confidence-bar">
+                            <div id="confidenceBar" class="confidence-fill"></div>
+                        </div>
+                        <span id="confidenceText" class="confidence-text">--</span>
+                    </div>
+                    <div class="recommendation">
+                        <p id="recommendationText">--</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 近一週股價走勢 -->
+            <div class="card">
+                <h2>📈 近一週股價走勢</h2>
+                <div class="chart-container">
+                    <canvas id="priceChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 利多利空分析 -->
+            <div class="card">
+                <h2>⚖️ 利多 vs 利空分析</h2>
+                <div class="factors-container">
+                    <div class="factors-section bullish-section">
+                        <h3>📈 利多因素</h3>
+                        <div id="bullishFactors" class="factors-list">
+                            <!-- 動態載入 -->
+                        </div>
+                    </div>
+                    <div class="factors-section bearish-section">
+                        <h3>📉 利空因素</h3>
+                        <div id="bearishFactors" class="factors-list">
+                            <!-- 動態載入 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分析原因 -->
+            <div class="card">
+                <h2>📊 詳細分析依據</h2>
+                <div id="analysisReasons" class="reasons-list">
+                    <!-- 動態載入 -->
+                </div>
+            </div>
+
+            <!-- 技術分析 -->
+            <div class="card">
+                <h2>📉 技術面分析</h2>
+                <div id="technicalAnalysis" class="analysis-section">
+                    <!-- 動態載入 -->
+                </div>
+            </div>
+
+            <!-- 營收分析 -->
+            <div class="card">
+                <h2>💰 營收表現</h2>
+                <div id="revenueAnalysis" class="analysis-section">
+                    <!-- 動態載入 -->
+                </div>
+            </div>
+
+            <!-- 產業分析 -->
+            <div class="card">
+                <h2>🏭 產業分析</h2>
+                <div id="industryAnalysis" class="industry-analysis">
+                    <!-- 動態載入 -->
+                </div>
+                <div id="peerComparison" class="peer-comparison">
+                    <!-- 動態載入 -->
+                </div>
+            </div>
+
+            <!-- 新聞情緒 -->
+            <div class="card">
+                <h2>📰 新聞情緒分析</h2>
+                <div id="newsAnalysis" class="analysis-section">
+                    <!-- 動態載入 -->
+                </div>
+                <div id="newsList" class="news-list">
+                    <!-- 動態載入 -->
+                </div>
+            </div>
+
+            <!-- 預測準確度 -->
+            <div class="card" id="accuracyCard" style="display: none;">
+                <h2>🎯 預測準確度統計</h2>
+                <div id="accuracyStats" class="accuracy-stats">
+                    <!-- 動態載入 -->
+                </div>
+            </div>
+
+            <!-- 預測歷史 -->
+            <div class="card" id="historyCard" style="display: none;">
+                <h2>📜 歷史預測記錄</h2>
+                <div id="predictionHistory" class="prediction-history">
+                    <!-- 動態載入 -->
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>⚠️ 免責聲明: 本系統僅供參考，不構成投資建議。投資有風險，請謹慎決策。</p>
+            <p>© 2024 台股觀測系統 | Powered by AI & Machine Learning</p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
